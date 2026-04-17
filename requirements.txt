@@ -2,6 +2,6 @@ pytest
 selenium
 webdriver-manager
 openpyxl
-
+pyyaml
 
 ## pip install -r requirements.txt
