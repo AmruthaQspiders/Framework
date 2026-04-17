@@ -1,0 +1,7 @@
+pytest
+selenium
+webdriver-manager
+openpyxl
+
+
+## pip install -r requirements.txt
