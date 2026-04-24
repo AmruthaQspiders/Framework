@@ -1,13 +1,8 @@
-// ============================================================
-//  USE THIS: Pipeline script from SCM
-//  Fix: Uses 'py' launcher (Windows Python Launcher) which
-//       works even when 'python' is not in Jenkins PATH
-// ============================================================
-
 pipeline {
     agent any
 
     environment {
+        PYTHON_PATH  = 'C:\\Users\\HP\\AppData\\Local\\Programs\\Python\\Python314\\python.exe'
         VENV_DIR     = '.venv'
         REPORTS_DIR  = 'reports'
         TEST_DIR     = 'tests'
@@ -35,12 +30,9 @@ pipeline {
                 echo '>>> Checking Python installation...'
                 bat '''
                     @echo off
-                    where py >nul 2>&1 && (
-                        echo [INFO] Using Windows Python Launcher
-                        py --version
-                    ) || (
-                        echo [ERROR] Python not found in PATH!
-                        echo Please install Python and add it to system PATH
+                    "%PYTHON_PATH%" --version
+                    if %errorlevel% neq 0 (
+                        echo [ERROR] Python not found!
                         exit /b 1
                     )
                 '''
@@ -52,9 +44,9 @@ pipeline {
                 echo '>>> Creating virtual environment...'
                 bat '''
                     @echo off
-                    py -m venv .venv
+                    "%PYTHON_PATH%" -m venv .venv
                     call .venv\\Scripts\\activate.bat
-                    py -m pip install --upgrade pip
+                    python -m pip install --upgrade pip
                     echo [OK] venv created and pip upgraded
                 '''
             }
@@ -94,12 +86,12 @@ pipeline {
             steps {
                 junit allowEmptyResults: true, testResults: 'reports/junit_report.xml'
                 publishHTML(target: [
-                    allowMissing         : false,
+                    allowMissing: true,
                     alwaysLinkToLastBuild: true,
-                    keepAll              : true,
-                    reportDir            : 'reports',
-                    reportFiles          : 'test_report.html',
-                    reportName           : 'Pytest HTML Report'
+                    keepAll: true,
+                    reportDir: 'reports',
+                    reportFiles: 'test_report.html',
+                    reportName: 'Pytest HTML Report'
                 ])
             }
         }
@@ -109,11 +101,13 @@ pipeline {
         always {
             echo '>>> Archiving reports...'
             archiveArtifacts artifacts: 'reports/**/*', allowEmptyArchive: true
-            echo '>>> Cleaning up venv...'
             bat 'if exist .venv rmdir /s /q .venv'
         }
-        success  { echo '✅ All tests passed!' }
-        failure  { echo '❌ Some tests failed. Check the HTML report.' }
-        unstable { echo '⚠️  Build unstable — check results.' }
+        success {
+            echo 'All tests passed!'
+        }
+        failure {
+            echo 'Some tests failed. Check reports.'
+        }
     }
 }
